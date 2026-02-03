@@ -10,6 +10,12 @@ namespace ServerFramework.TCPServer
 		private string SERVER = "EchoServer";
 		private bool RUNNING = true;
 
+		/// <summary>
+		/// Constructor
+		/// </summary>
+		/// <param name="port">Port Number</param>
+		/// <param name="endport">Endport Number</param>
+		/// <param name="server">Server Name</param>
 		protected AbstractTCPServer(int port, int endport, string server)
 		{
 			PORT = port;
@@ -17,6 +23,10 @@ namespace ServerFramework.TCPServer
 			SERVER = server;
 		}
 
+		/// <summary>
+		/// Listens for incoming client connections and handles them.
+		/// Listens for a stop command on a separate port to gracefully shut down the server.
+		/// </summary>
 		public void Start()
 		{
 			TcpListener listener = new TcpListener(IPAddress.Any, PORT);
@@ -45,8 +55,16 @@ namespace ServerFramework.TCPServer
 				}
 			}
 		}
+
+		/// <summary>
+		/// Handles one client connection.
+		/// </summary>
+		/// <param name="sock">Connection socket</param>
 		protected abstract void DoOneClient(TcpClient sock);
 
+		/// <summary>
+		/// Listens for a stop command on the ENDPORT to gracefully shut down the server.
+		/// </summary>
 		public void StopServer()
 		{
 			TcpListener listener = new TcpListener(IPAddress.Any, ENDPORT);
@@ -55,13 +73,27 @@ namespace ServerFramework.TCPServer
 			TcpClient client = listener.AcceptTcpClient();
 			Console.WriteLine("Stop command received");
 			Console.WriteLine($"remote (ip,port) = ({client.Client.RemoteEndPoint})");
-			SetRunFalse();
-				
+			Validate(client);
 		}
+
+		/// <summary>
+		/// Sets the RUNNING flag to false to stop the server.
+		/// </summary>
 		protected void SetRunFalse() { RUNNING = false; }
+
+		/// <summary>
+		///	Validates the admin credentials (password) to shut down the server.
+		/// </summary>
+		/// <param name="sock">Connection socket</param>
+		protected void Validate(TcpClient sock)
+		{
+			Console.WriteLine("Please validate admin credentials to shut down server");
+			using (StreamReader sr = new StreamReader(sock.GetStream()))
+			{
+				String? s = sr.ReadLine();
+				Console.WriteLine($"Received command {s}");
+				if (s == Secret.Password) { SetRunFalse(); }
+			}
+		}
 	}
 }
-
-/*To support soft shutdown in the AbstractTCPServer do following steps.
-• you could make some check for validity – then call the method to change state of the
-running variable. (username password)*/
